@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎬 Movie Recommender</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #eee;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 40px 20px;
+      text-align: center;
+      border-bottom: 2px solid #e94560;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      color: #e94560;
+      letter-spacing: 2px;
+    }
+
+    header p {
+      color: #aaa;
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 0 20px;
+    }
+
+    .search-box {
+      background: #1a1a2e;
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 8px 32px rgba(233,69,96,0.15);
+    }
+
+    .search-box label {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+      color: #e94560;
+      font-weight: 600;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 2px solid #2a2a4a;
+      background: #0f0f1a;
+      color: #eee;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.3s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #e94560;
+    }
+
+    button {
+      padding: 14px 28px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.1s;
+    }
+
+    button:hover { background: #c73652; }
+    button:active { transform: scale(0.97); }
+
+    /* Autocomplete dropdown */
+    .autocomplete-list {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      position: absolute;
+      width: calc(100% - 130px);
+      z-index: 100;
+    }
+
+    .autocomplete-list div {
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .autocomplete-list div:hover { background: #2a2a4a; color: #e94560; }
+
+    .input-wrapper { position: relative; flex: 1; }
+
+    /* Results */
+    #results { margin-top: 40px; }
+
+    .result-header {
+      font-size: 1.2rem;
+      color: #aaa;
+      margin-bottom: 20px;
+    }
+
+    .result-header span { color: #e94560; font-weight: 700; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #1a1a2e;
+      border-radius: 14px;
+      padding: 22px 18px;
+      border: 1px solid #2a2a4a;
+      transition: transform 0.2s, border-color 0.2s;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: #e94560;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .card-genre {
+      font-size: 0.78rem;
+      color: #888;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .match-bar-bg {
+      background: #2a2a4a;
+      border-radius: 20px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .match-bar {
+      height: 6px;
+      background: linear-gradient(90deg, #e94560, #f5a623);
+      border-radius: 20px;
+      transition: width 0.8s ease;
+    }
+
+    .match-label {
+      font-size: 0.8rem;
+      color: #e94560;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .error-msg {
+      background: #2a1a1e;
+      border: 1px solid #e94560;
+      border-radius: 10px;
+      padding: 16px 20px;
+      color: #e94560;
+    }
+
+    .loader {
+      text-align: center;
+      color: #e94560;
+      font-size: 1.1rem;
+      padding: 30px;
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px;
+      color: #444;
+      font-size: 0.85rem;
+      margin-top: 60px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎬 Movie Recommender</h1>
+  <p>Powered by Content-Based Filtering & Cosine Similarity</p>
+</header>
+
+<div class="container">
+  <div class="search-box">
+    <label>Enter a movie you liked:</label>
+    <div class="input-row">
+      <div class="input-wrapper">
+        <input type="text" id="movieInput" placeholder="e.g. Inception, Titanic, Toy Story..." autocomplete="off"/>
+        <div class="autocomplete-list" id="autocomplete" style="display:none;"></div>
+      </div>
+      <button onclick="getRecommendations()">Recommend 🎯</button>
+    </div>
+  </div>
+
+  <div class="loader" id="loader">⏳ Finding recommendations...</div>
+  <div id="results"></div>
+</div>
+
+<footer>Built by Angeline Praisy &nbsp;|&nbsp; B.Voc Software Development & ML &nbsp;|&nbsp; Pondicherry University</footer>
+
+<script>
+  const allTitles = {{ titles | tojson }};
+
+  const input = document.getElementById("movieInput");
+  const acList = document.getElementById("autocomplete");
+
+  input.addEventListener("input", () => {
+    const val = input.value.toLowerCase();
+    acList.innerHTML = "";
+    if (!val) { acList.style.display = "none"; return; }
+
+    const matches = allTitles.filter(t => t.toLowerCase().includes(val)).slice(0, 6);
+    if (!matches.length) { acList.style.display = "none"; return; }
+
+    matches.forEach(m => {
+      const div = document.createElement("div");
+      div.textContent = m;
+      div.onclick = () => { input.value = m; acList.style.display = "none"; };
+      acList.appendChild(div);
+    });
+    acList.style.display = "block";
+  });
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".input-wrapper")) acList.style.display = "none";
+  });
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") getRecommendations();
+  });
+
+  async function getRecommendations() {
+    const movie = input.value.trim();
+    if (!movie) return;
+
+    acList.style.display = "none";
+    document.getElementById("loader").style.display = "block";
+    document.getElementById("results").innerHTML = "";
+
+    const res  = await fetch("/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ movie })
+    });
+    const data = await res.json();
+
+    document.getElementById("loader").style.display = "none";
+
+    if (data.error) {
+      document.getElementById("results").innerHTML =
+        `<div class="error-msg">❌ ${data.error}</div>`;
+      return;
+    }
+
+    let html = `<div class="result-header">Because you liked <span>${data.searched}</span>, you might enjoy:</div>`;
+    html += `<div class="cards">`;
+
+    data.recommendations.forEach((r, i) => {
+      html += `
+        <div class="card" style="animation-delay:${i * 0.07}s">
+          <div class="card-title">🎬 ${r.title}</div>
+          <div class="card-genre">${r.genre}</div>
+          <div class="match-bar-bg">
+            <div class="match-bar" style="width:${r.similarity}%"></div>
+          </div>
+          <div class="match-label">${r.similarity}% match</div>
+        </div>`;
+    });
+
+    html += `</div>`;
+    document.getElementById("results").innerHTML = html;
+  }
+</script>
+
+</body>
+</html>
